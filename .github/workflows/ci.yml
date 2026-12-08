@@ -1,0 +1,39 @@
+name: CI Pipeline
+
+# Когда запускать? При каждом пуше в main и при создании Pull Request
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1 Клонируем код из репозитория
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 2 Устанавливаем Go
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.26'
+
+    # 3 Скачиваем зависимости
+    - name: Install dependencies
+      run: go mod download
+
+    # 4 Запускаем линтер (проверка стиля кода)
+    - name: Run go vet
+      run: go vet ./...
+
+    # 5 Запускаем тесты
+    - name: Run tests
+      run: go test -v ./internal/auth ./internal/middleware
+
+    # 6 Собираем проект
+    - name: Build
+      run: go build -v ./cmd
