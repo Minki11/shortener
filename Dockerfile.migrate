@@ -1,0 +1,4 @@
+FROM migrate/migrate:v4.17.0
+
+# Копируем папку с миграциями внутрь контейнера
+COPY migrations /migrations

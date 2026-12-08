@@ -1,0 +1,228 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"regexp"
+	"shortener/contextkeys"
+	"shortener/internal/auth"
+	"shortener/internal/models"
+	"shortener/internal/repository"
+	"shortener/internal/utils"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+var emailRegex = regexp.MustCompile(`^[A-Za-z0-9._%\+-]+@[a-z0-9]+\.[a-z]{2,4}$`)
+
+type UserHandler struct {
+	repo *repository.UserRepo
+}
+
+func NewUserHandler(repo *repository.UserRepo) *UserHandler {
+	return &UserHandler{repo: repo}
+}
+
+func (u *UserHandler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
+	var req models.RegisterRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, "Error decode user", http.StatusBadRequest)
+		return
+	}
+
+	if req.Email == "" || req.Password == "" {
+		WriteError(w, "Invalid email or password", http.StatusBadRequest)
+		return
+	}
+
+	if !emailRegex.MatchString(req.Email) {
+		WriteError(w, "Error: email is bad", http.StatusBadRequest)
+		return
+	}
+
+	//bcrypt обрезает пароли длиннее 72 байт и выдает ошибку в новых версиях
+	if len(req.Password) > 72 {
+		WriteError(w, "Error len password <= 72", http.StatusBadRequest)
+		return
+	}
+
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		WriteError(w, "Error hash password", http.StatusInternalServerError)
+		return
+	}
+
+	userResult := models.User{
+		Email:        req.Email,
+		PasswordHash: string(passwordHash),
+	}
+
+	user, err := u.repo.Register(userResult.Email, userResult.PasswordHash)
+	if err != nil {
+		WriteError(w, "Error creat user", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(user)
+}
+
+func (u *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
+	var req models.RegisterRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, "Error decode user", http.StatusBadRequest)
+		return
+	}
+
+	if req.Email == "" || req.Password == "" {
+		WriteError(w, "Error email or password", http.StatusBadRequest)
+		return
+	}
+
+	if !emailRegex.MatchString(req.Email) {
+		WriteError(w, "Error: email is bad", http.StatusBadRequest)
+		return
+	}
+
+	user, err := u.repo.GetUserByEmail(req.Email)
+	if err != nil {
+		WriteError(w, "Invalid email or password", http.StatusUnauthorized)
+		return
+	}
+
+	err1 := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password))
+	if err1 != nil {
+		WriteError(w, "Invalid email or password", http.StatusUnauthorized)
+		return
+	}
+
+	accessToken, err := auth.GenerateToken(user.ID)
+	if err != nil {
+		WriteError(w, "Error generate access token", http.StatusInternalServerError)
+		return
+	}
+
+	refreshToken, err := utils.GenerateCode(64)
+	if err != nil {
+		WriteError(w, "Error generate refresh token", http.StatusInternalServerError)
+		return
+	}
+
+	saveErr := u.repo.SaveRefreshToken(user.ID, auth.HashToken(refreshToken), time.Now().Add(30*24*time.Hour))
+	if saveErr != nil {
+		WriteError(w, "Error save refresh token", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   false, //true только в прод
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   60 * 60 * 24 * 30,
+	})
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"access_token": accessToken,
+		"user_id":      user.ID,
+	})
+}
+
+func (u *UserHandler) RefreshHandler(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("refresh_token")
+	if err != nil {
+		WriteError(w, "missing or invalid session cookie", http.StatusUnauthorized)
+		return
+	}
+
+	userID, err := u.repo.GetUserIDByRefreshToken(auth.HashToken(cookie.Value))
+	if err != nil {
+		WriteError(w, "refresh token is bad", http.StatusUnauthorized)
+		return
+	}
+
+	deleteErr := u.repo.DeleteRefreshToken(auth.HashToken(cookie.Value))
+	if deleteErr != nil {
+		WriteError(w, "Error delete refresh token", http.StatusInternalServerError)
+		return
+	}
+
+	accessToken, err := auth.GenerateToken(userID)
+	if err != nil {
+		WriteError(w, "Error generate access token", http.StatusInternalServerError)
+		return
+	}
+
+	refreshToken, err := utils.GenerateCode(64)
+	if err != nil {
+		WriteError(w, "Error generate refresh token", http.StatusInternalServerError)
+		return
+	}
+
+	saveErr := u.repo.SaveRefreshToken(userID, auth.HashToken(refreshToken), time.Now().Add(time.Hour*24*30))
+	if saveErr != nil {
+		WriteError(w, "Error save refresh token", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   false, //true только в прод
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   60 * 60 * 24 * 30,
+	})
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"access_token": accessToken,
+		"user_id":      userID,
+	})
+}
+
+func (u *UserHandler) LogOutHandler(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("refresh_token")
+	if err == nil {
+		errDel := u.repo.DeleteRefreshToken(auth.HashToken(cookie.Value))
+		if errDel!=nil{
+			WriteError(w, "Error logout", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name: "refresh_token",
+		Value: "",
+		Path: "/",
+		HttpOnly: true,
+		Secure: false,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge: -1,
+	})
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (u *UserHandler) ProfileHandler(w http.ResponseWriter, r *http.Request){
+	userID, ok:=r.Context().Value(contextkeys.UserIDKey).(int)
+	if !ok{
+		WriteError(w, "Unauthorized: userID not found in context", http.StatusUnauthorized)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"message": "good login",
+		"userID": userID,
+	})
+}

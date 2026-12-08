@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data # Сохраняем данные между перезапусками
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d shortenerdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:7
+
+  migrate:
+    build: 
+      context: .
+      dockerfile: Dockerfile.migrate
+    env_file:
+      - .env 
+    command: >
+      -path=/migrations
+      -database "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
+      up
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: . # Собираем из текущего Dockerfile
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    volumes:
+      - ./private.pem:/app/private.pem:ro
+      - ./public.pem:/app/public.pem:ro
+    depends_on:
+      postgres:
+        condition: service_healthy # Ждем, пока БД будет готова
+      redis:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+

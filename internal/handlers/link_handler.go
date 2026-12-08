@@ -1,0 +1,152 @@
+package handlers
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+	"shortener/contextkeys"
+	"shortener/internal/cache"
+	"shortener/internal/models"
+	"shortener/internal/repository"
+	"shortener/internal/utils"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+type LinkHandler struct {
+	repo        *repository.LinkRepo
+	cache       *cache.LinkCache
+	clicksQuery chan string
+}
+
+func NewLinkHandler(repo *repository.LinkRepo, clicksQuery chan string, cache *cache.LinkCache) *LinkHandler {
+	return &LinkHandler{repo: repo, clicksQuery: clicksQuery, cache: cache}
+}
+
+func (u *LinkHandler) CreateShortLinkHandler(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value(contextkeys.UserIDKey).(int)
+	if !ok {
+		WriteError(w, "Unauthorized: userID not found in context", http.StatusUnauthorized)
+		return
+	}
+
+	var req models.CreateLinkRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, "error decode request", http.StatusBadRequest)
+		return
+	}
+
+	if req.URL == "" {
+		WriteError(w, "url is null", http.StatusBadRequest)
+		return
+	}
+
+	shortCode, err := utils.GenerateCode(6)
+	if err != nil {
+		WriteError(w, "error generate short code", http.StatusInternalServerError)
+		return
+	}
+
+	_, err = u.repo.CreateLink(userID, req.URL, shortCode)
+	if err != nil {
+		WriteError(w, "error safe link", http.StatusInternalServerError)
+		return
+	}
+
+	res := models.LinkResponse{
+		OriginalURL: req.URL,
+		ShortCode:   shortCode,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(res)
+}
+
+func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	if code == "" {
+		http.NotFound(w, r)
+		return
+	}
+
+	select {
+	case u.clicksQuery <- code:
+	default:
+		log.Println("Очередь кликов переполнена, клик потерян")
+	}
+
+	var link models.Link
+	var err error
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	link, err = u.cache.Get(ctx, code)
+	if err == nil {
+		http.Redirect(w, r, link.OriginalURL, http.StatusMovedPermanently)
+		return
+	}
+
+	if err != redis.Nil {
+		log.Printf("Redis error: %v", err)
+	}
+
+	link, err = u.repo.GetByCode(code)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	if err := u.cache.Set(ctx, link); err != nil {
+		log.Printf("Cache set error: %v", err)
+	}
+
+	http.Redirect(w, r, link.OriginalURL, http.StatusMovedPermanently)
+}
+
+func (u *LinkHandler) GetStatsHandler(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	if code == "" {
+		WriteError(w, "code not null", http.StatusBadRequest)
+		return
+	}
+
+	link, err := u.repo.GetByCode(code)
+	if err != nil {
+		WriteError(w, "error get url", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"id":           link.ID,
+		"user_id":      link.UserID,
+		"original_url": link.OriginalURL,
+		"short_code":   link.ShortCode,
+		"clicks":       link.Clicks,
+		"created_at":   link.Created_at,
+	})
+}
+
+func (u *LinkHandler) LinksUserHandler(w http.ResponseWriter, r *http.Request) {
+	userIDVal := r.Context().Value(contextkeys.UserIDKey)
+	userID, ok := userIDVal.(int)
+	if !ok {
+		WriteError(w, "User not found in context", http.StatusUnauthorized)
+		return
+	}
+
+	links, err := u.repo.LinksGetByIDUser(userID)
+	if err != nil {
+		WriteError(w, "error get links", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(links)
+}

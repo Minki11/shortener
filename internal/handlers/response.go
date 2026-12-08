@@ -1,0 +1,29 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+)
+
+type Error struct {
+	Error string `json:"error"`
+}
+
+func WriteError(w http.ResponseWriter, comment string, status int) {
+	w.Header().Set("Content_type", "application/json")
+	w.WriteHeader(status)
+	res := &Error{Error: comment}
+	if err := json.NewEncoder(w).Encode(res); err != nil {
+		http.Error(w, "error WriteError", http.StatusInternalServerError)
+		return
+	}
+}
+
+func NotFoundHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-type", "application/json")
+	w.WriteHeader(http.StatusNotFound)
+	json.NewEncoder(w).Encode(map[string]string{
+		"Error": "page not fount",
+		"path":  r.URL.Path,
+	})
+}
