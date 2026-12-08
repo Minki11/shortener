@@ -36,4 +36,4 @@ jobs:
 
     # 6 Собираем проект
     - name: Build
-      run: go build -v ./cmd
+      run: go build -v -o shortener-bin ./cmd
