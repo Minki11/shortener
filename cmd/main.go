@@ -9,6 +9,7 @@ import (
 	"shortener/internal/cache"
 	"shortener/internal/database"
 	"shortener/internal/handlers"
+	"shortener/internal/logger"
 	"shortener/internal/middleware"
 	"shortener/internal/repository"
 	"shortener/internal/worker"
@@ -19,6 +20,8 @@ import (
 )
 
 func main() {
+	logger.Init()
+
 	// Загружаем .env, для локального использования(не docker)
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Error .env not found: %v", err)
@@ -63,10 +66,15 @@ func main() {
 	mux.Handle("/api/", middleware.AuthMiddleware(protectedMux))
 	//============================================
 
-	handler := middleware.LogginMiddleware(middleware.RecoverMiddleware(middleware.CorsMiddleware(mux)))
+	handler := middleware.RequestIDMiddleware(middleware.LogginMiddleware(middleware.RecoverMiddleware(middleware.CorsMiddleware(mux))))
 	srv := &http.Server{
 		Addr:    ":8080",
 		Handler: handler,
+		ReadHeaderTimeout: 5 * time.Second,  
+    	ReadTimeout:       10 * time.Second,
+    	WriteTimeout:      10 * time.Second,
+    	IdleTimeout:       60 * time.Second,
+    	MaxHeaderBytes:    1 << 20,  
 	}
 
 	go func() {

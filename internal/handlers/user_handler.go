@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"regexp"
 	"shortener/contextkeys"
 	"shortener/internal/auth"
@@ -116,12 +117,15 @@ func (u *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	secureStr := os.Getenv("COOKIE_SECURE")
+	secureBool := secureStr == "true"
+
 	http.SetCookie(w, &http.Cookie{
 		Name:     "refresh_token",
 		Value:    refreshToken,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   false, //true только в прод
+		Secure:   secureBool, //true только в прод
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   60 * 60 * 24 * 30,
 	})
@@ -171,12 +175,15 @@ func (u *UserHandler) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	secureStr := os.Getenv("COOKIE_SECURE")
+	secureBool := secureStr == "true"
+
 	http.SetCookie(w, &http.Cookie{
 		Name:     "refresh_token",
 		Value:    refreshToken,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   false, //true только в прод
+		Secure:   secureBool, //true только в прод
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   60 * 60 * 24 * 30,
 	})
@@ -193,28 +200,31 @@ func (u *UserHandler) LogOutHandler(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("refresh_token")
 	if err == nil {
 		errDel := u.repo.DeleteRefreshToken(auth.HashToken(cookie.Value))
-		if errDel!=nil{
+		if errDel != nil {
 			WriteError(w, "Error logout", http.StatusInternalServerError)
 			return
 		}
 	}
 
+	secureStr := os.Getenv("COOKIE_SECURE")
+	secureBool := secureStr == "true"
+
 	http.SetCookie(w, &http.Cookie{
-		Name: "refresh_token",
-		Value: "",
-		Path: "/",
+		Name:     "refresh_token",
+		Value:    "",
+		Path:     "/",
 		HttpOnly: true,
-		Secure: false,
+		Secure:   secureBool,
 		SameSite: http.SameSiteStrictMode,
-		MaxAge: -1,
+		MaxAge:   -1,
 	})
 
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (u *UserHandler) ProfileHandler(w http.ResponseWriter, r *http.Request){
-	userID, ok:=r.Context().Value(contextkeys.UserIDKey).(int)
-	if !ok{
+func (u *UserHandler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value(contextkeys.UserIDKey).(int)
+	if !ok {
 		WriteError(w, "Unauthorized: userID not found in context", http.StatusUnauthorized)
 		return
 	}
@@ -223,6 +233,6 @@ func (u *UserHandler) ProfileHandler(w http.ResponseWriter, r *http.Request){
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]any{
 		"message": "good login",
-		"userID": userID,
+		"userID":  userID,
 	})
 }

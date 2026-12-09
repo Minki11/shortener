@@ -3,13 +3,41 @@ package middleware
 import (
 	"context"
 	"log"
+	"log/slog"
 	"net/http"
 	"shortener/contextkeys"
 	"shortener/internal/auth"
 	"shortener/internal/handlers"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
+
+func isValidRequestID(id string) bool {
+	if len(id) < 16 || len(id) > 64 {
+		return false
+	}
+	for _, c := range id {
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c == '-')) {
+			return false
+		}
+	}
+	return true
+}
+
+func RequestIDMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqID := r.Header.Get("X-Request-ID")
+		if !isValidRequestID(reqID) {
+			reqID = uuid.New().String()
+		}
+
+		ctx := context.WithValue(r.Context(), contextkeys.RequestIDKey, reqID)
+		w.Header().Set("X-Request-ID", reqID)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
 
 type ResponseWriter struct {
 	http.ResponseWriter
@@ -27,7 +55,42 @@ func LogginMiddleware(next http.Handler) http.Handler {
 		res := &ResponseWriter{ResponseWriter: w, status: 200}
 		next.ServeHTTP(res, r)
 		dur := time.Since(start)
-		log.Printf("[%s] %s - %d - %v", r.Method, r.URL.Path, res.status, dur)
+		//log.Printf("[%s] %s - %d - %v", r.Method, r.URL.Path, res.status, dur)
+
+		var reqID string
+		if val, ok := r.Context().Value(contextkeys.RequestIDKey).(string); ok {
+			reqID = val
+		}
+
+		attrs := []any{
+			slog.String("request_id", reqID),
+			slog.String("method", r.Method),
+			slog.String("path", r.URL.Path),
+			slog.Int("status", res.status),
+			slog.String("duration", dur.String()),
+		}
+
+		if userID, ok := r.Context().Value(contextkeys.UserIDKey).(int); ok {
+			attrs = append(attrs, slog.Int("user_id", userID))
+		}
+
+		if res.status >= 500 {
+			slog.Error("HTTP Request", attrs...)
+		} else if res.status >= 400 {
+			slog.Warn("HTTP Request", attrs...)
+		} else {
+			slog.Info("HTTP Request", attrs...)
+		}
+
+		// Альтернатива
+		//level := slog.LevelInfo
+		//if res.status >= 500 {
+		//	level = slog.LevelError
+		//} else if res.status >= 400 {
+		//	level = slog.LevelWarn
+		//}
+		//slog.Log(r.Context(), level, "HTTP Request", attrs...)
+
 	})
 }
 
