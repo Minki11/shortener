@@ -18,6 +18,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"golang.org/x/time/rate"
 )
 
 func main() {
@@ -33,7 +34,7 @@ func main() {
 		log.Fatalf("Error DB: %v", err)
 	}
 	defer db.Close()
-	
+
 	rdb := database.ConnectRedis()
 
 	userRepo := repository.NewUserRepo(db)
@@ -41,6 +42,10 @@ func main() {
 
 	clicksQuery := make(chan string, 1000)
 	wg := worker.StartClicksWorkers(linkRepo, clicksQuery, 5)
+
+	ctxRate, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	limiter := middleware.NewIPRateLimit(ctxRate, wg, rate.Every(5*time.Second), 5)
 
 	linkCache := cache.NewLinkCache(rdb)
 
@@ -53,13 +58,12 @@ func main() {
 	protectedMux.HandleFunc("GET /api/links", linkHandler.LinksUserHandler)
 	protectedMux.HandleFunc("GET /api/profile", userHandler.ProfileHandler)
 	protectedMux.HandleFunc("/", handlers.NotFoundHandler)
-	
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /redirect/{code}", linkHandler.RedirectHandler)
 	mux.HandleFunc("GET /stats/{code}", linkHandler.GetStatsHandler)
-	mux.HandleFunc("POST /register", userHandler.RegisterHandler)
-	mux.HandleFunc("POST /login", userHandler.LoginHandler)
+	mux.Handle("POST /register", middleware.RateLimitMiddleware(limiter, http.HandlerFunc(userHandler.RegisterHandler)))
+	mux.Handle("POST /login", middleware.RateLimitMiddleware(limiter, http.HandlerFunc(userHandler.LoginHandler)))
 	mux.HandleFunc("POST /refresh", userHandler.RefreshHandler)
 	mux.HandleFunc("POST /logout", userHandler.LogOutHandler)
 	mux.Handle("GET /metrics", promhttp.Handler())
@@ -74,13 +78,13 @@ func main() {
 				middleware.RecoverMiddleware(
 					middleware.CorsMiddleware(mux)))))
 	srv := &http.Server{
-		Addr:    ":8080",
-		Handler: handler,
-		ReadHeaderTimeout: 5 * time.Second,  
-    	ReadTimeout:       10 * time.Second,
-    	WriteTimeout:      10 * time.Second,
-    	IdleTimeout:       60 * time.Second,
-    	MaxHeaderBytes:    1 << 20,  
+		Addr:              ":8080",
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 
 	go func() {
@@ -94,6 +98,7 @@ func main() {
 	<-ch
 
 	close(clicksQuery)
+	ctxRate.Done()
 	wg.Wait()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
