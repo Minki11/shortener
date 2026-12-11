@@ -8,8 +8,11 @@ import (
 	"shortener/contextkeys"
 	"shortener/internal/auth"
 	"shortener/internal/handlers"
+	"strconv"
 	"strings"
 	"time"
+
+	"shortener/internal/metrics"
 
 	"github.com/google/uuid"
 )
@@ -91,6 +94,23 @@ func LogginMiddleware(next http.Handler) http.Handler {
 		//}
 		//slog.Log(r.Context(), level, "HTTP Request", attrs...)
 
+	})
+}
+
+func MetricMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &ResponseWriter{ResponseWriter: w, status: 200}
+		next.ServeHTTP(rec, r)
+		dur := time.Since(start).Seconds()
+
+		path := r.Pattern
+		if path == "" {
+			path = r.URL.Path
+		}
+
+		metrics.HttpRequestsTotal.WithLabelValues(r.Method, path, strconv.Itoa(rec.status)).Inc()
+		metrics.HttpRequestDuration.WithLabelValues(r.Method, path).Observe(dur)
 	})
 }
 

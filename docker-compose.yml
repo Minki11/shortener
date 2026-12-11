@@ -47,6 +47,13 @@ services:
         condition: service_started
       migrate:
         condition: service_completed_successfully
+  
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    depends_on:
+      - api
 
 volumes:
   pgdata:

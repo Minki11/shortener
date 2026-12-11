@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func main() {
@@ -61,12 +62,17 @@ func main() {
 	mux.HandleFunc("POST /login", userHandler.LoginHandler)
 	mux.HandleFunc("POST /refresh", userHandler.RefreshHandler)
 	mux.HandleFunc("POST /logout", userHandler.LogOutHandler)
+	mux.Handle("GET /metrics", promhttp.Handler())
 	mux.HandleFunc("/", handlers.NotFoundHandler)
 
 	mux.Handle("/api/", middleware.AuthMiddleware(protectedMux))
 	//============================================
 
-	handler := middleware.RequestIDMiddleware(middleware.LogginMiddleware(middleware.RecoverMiddleware(middleware.CorsMiddleware(mux))))
+	handler := middleware.RequestIDMiddleware(
+		middleware.LogginMiddleware(
+			middleware.MetricMiddleware(
+				middleware.RecoverMiddleware(
+					middleware.CorsMiddleware(mux)))))
 	srv := &http.Server{
 		Addr:    ":8080",
 		Handler: handler,
