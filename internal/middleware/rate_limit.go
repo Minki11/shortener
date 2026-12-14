@@ -33,12 +33,12 @@ func NewIPRateLimit(ctx context.Context, wg *sync.WaitGroup, r rate.Limit, b int
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		rl.cleanClint(ctx)
+		rl.cleanClient(ctx)
 	}()
 	return rl
 }
 
-func (rl *IPRateLimit) cleanClint(ctx context.Context) {
+func (rl *IPRateLimit) cleanClient(ctx context.Context) {
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 
