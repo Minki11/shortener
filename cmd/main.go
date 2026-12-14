@@ -77,6 +77,7 @@ func main() {
 			middleware.MetricMiddleware(
 				middleware.RecoverMiddleware(
 					middleware.CorsMiddleware(mux)))))
+
 	srv := &http.Server{
 		Addr:              ":8080",
 		Handler:           handler,
