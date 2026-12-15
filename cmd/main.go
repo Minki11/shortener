@@ -33,7 +33,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("Error DB: %v", err)
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Printf("failed to close db: %v", err)
+		}
+	}()
 
 	rdb := database.ConnectRedis()
 

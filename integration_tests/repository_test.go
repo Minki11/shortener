@@ -57,7 +57,9 @@ func TestMain(m *testing.M) {
 
 	code := m.Run()
 
-	testDB.Close()
+	if err := testDB.Close(); err != nil {
+		log.Printf("failed to close testDB: %v", err)
+	}
 	if err := pgContainer.Terminate(ctx); err != nil {
 		log.Printf("failed to terminate postgres container: %v", err)
 	}

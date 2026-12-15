@@ -41,8 +41,8 @@ func setupRS256Method(t *testing.T) {
 }
 
 func TestGenerateAndParseToken_HS256(t *testing.T) {
-	os.Setenv("JWT_METHOD", "HS256")
-	os.Setenv("JWT_SECRET", "my-secret-key")
+	t.Setenv("JWT_METHOD", "HS256")
+	t.Setenv("JWT_SECRET", "my-secret-key")
 	userID := 42
 
 	token, err := GenerateToken(userID)
@@ -65,8 +65,8 @@ func TestGenerateAndParseToken_HS256(t *testing.T) {
 }
 
 func TestParseToken_HS256_Invalid(t *testing.T) {
-	os.Setenv("JWT_METHOD", "HS256")
-	os.Setenv("JWT_SECRET", "my-secret-key")
+	t.Setenv("JWT_METHOD", "HS256")
+	t.Setenv("JWT_SECRET", "my-secret-key")
 
 	_, err := ParseToken("Invalid-token")
 	if err == nil {
@@ -99,8 +99,8 @@ func TestGenerateAndParseToken_RS256(t *testing.T) {
 
 func TestParseToken_RS256_Invalid(t *testing.T) {
 	setupRS256Method(t)
-	os.Setenv("JWT_METHOD", "HS256")
-	os.Setenv("JWT_SECRET", "my-secret-key")
+	t.Setenv("JWT_METHOD", "HS256")
+	t.Setenv("JWT_SECRET", "my-secret-key")
 
 	_, err := ParseToken("Invalid-token")
 	if err == nil {

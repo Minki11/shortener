@@ -31,19 +31,19 @@ func GenerateToken(userID int) (string, error) {
 	if method == "RS256" {
 		privateKeyBytes, err := os.ReadFile("private.pem")
 		if err != nil {
-			return "", errors.New("Error read file private.pem")
+			return "", errors.New("error read file private.pem")
 		}
 
 		privateKey, err := jwt.ParseRSAPrivateKeyFromPEM(privateKeyBytes)  
 		if err != nil {
-			return "", errors.New("Error private.pem")
+			return "", errors.New("error private.pem")
 		}
 
 		token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 		return token.SignedString(privateKey)
 	}
 
-	return "", errors.New("Error method JWT")
+	return "", errors.New("error method JWT")
 }
 
 func ParseToken(tokenString string) (int, error) {
@@ -55,12 +55,12 @@ func ParseToken(tokenString string) (int, error) {
 		if t.Method.Alg() == "RS256" {
 			publicKeyBytes, err := os.ReadFile("public.pem")
 			if err != nil {
-				return "", errors.New("Error read public.pem")
+				return "", errors.New("error read public.pem")
 			}
 			return jwt.ParseRSAPublicKeyFromPEM(publicKeyBytes)
 		}
 
-		return "", errors.New("Error method JWT")
+		return "", errors.New("error method JWT")
 	}, jwt.WithValidMethods([]string{"RS256", "HS256"}))
 
 	if err != nil || !token.Valid {
@@ -69,12 +69,12 @@ func ParseToken(tokenString string) (int, error) {
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		return 0, errors.New("Error read claims")
+		return 0, errors.New("error read claims")
 	}
 
 	userIDfloat, ok := claims["user_id"].(float64)
 	if !ok {
-		return -1, errors.New("Not found user id")
+		return -1, errors.New("not found user id")
 	}
 
 	return int(userIDfloat), nil
