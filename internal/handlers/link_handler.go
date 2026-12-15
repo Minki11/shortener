@@ -26,6 +26,18 @@ func NewLinkHandler(repo *repository.LinkRepo, clicksQuery chan string, cache *c
 	return &LinkHandler{repo: repo, clicksQuery: clicksQuery, cache: cache}
 }
 
+// CreateShortLinkHandler создает короткую ссылку
+// @Summary Создать короткую ссылку
+// @Description Создает короткую ссылку для авторизованного пользователя
+// @Tags links
+// @Accept json
+// @Produce json
+// @Param input body models.CreateLinkRequest true "Данные для ссылки"
+// @Success 201 {object} models.LinkResponse
+// @Failure 400 {string} string "Invalid JSON"
+// @Failure 401 {string} string "Unauthorized"
+// @Security ApiKeyAuth
+// @Router /api/shorten [post]
 func (u *LinkHandler) CreateShortLinkHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(contextkeys.UserIDKey).(int)
 	if !ok {
@@ -68,6 +80,14 @@ func (u *LinkHandler) CreateShortLinkHandler(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// RedirectHandler перенаправляет по короткой ссылке
+// @Summary Редирект
+// @Description Перенаправляет пользователя на оригинальный URL
+// @Tags links
+// @Param code path string true "Короткий код"
+// @Success 301 {string} string "Moved Permanently"
+// @Failure 404 {string} string "Not Found"
+// @Router /redirect/{code} [get]
 func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 	code := r.PathValue("code")
 	if code == "" {
@@ -110,6 +130,16 @@ func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, link.OriginalURL, http.StatusMovedPermanently)
 }
 
+// GetStatsHandler показывает статистику
+// @Summary Статистика
+// @Description Показывает статистику по короткой ссылке
+// @Tags links
+// @Produce json
+// @Param code path string true "Короткий код"
+// @Success 200 {object} models.Link
+// @Failure 400 {string} string "Bad Request"
+// @Failure 404 {string} string "Not Found"
+// @Router /stats/{code} [get]
 func (u *LinkHandler) GetStatsHandler(w http.ResponseWriter, r *http.Request) {
 	code := r.PathValue("code")
 	if code == "" {
@@ -137,6 +167,16 @@ func (u *LinkHandler) GetStatsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// LinksUserHandler показывает все ссылки пользователя
+// @Summary Ссылки пользователя
+// @Description Показывает ссылки авторизованного пользователя
+// @Tags links
+// @Produce json
+// @Success 200 {array} models.Link
+// @Failure 401 {string} string "Unauthorized"
+// @Failure 500 {string} string "Internal Server Error"
+// @Security ApiKeyAuth
+// @Router /api/links [get]
 func (u *LinkHandler) LinksUserHandler(w http.ResponseWriter, r *http.Request) {
 	userIDVal := r.Context().Value(contextkeys.UserIDKey)
 	userID, ok := userIDVal.(int)

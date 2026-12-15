@@ -91,7 +91,7 @@ func TestAuthMiddleware_HS256_ValidToken(t *testing.T) {
 	}
 }
 
-func TestAuthMiddleware_RS256_ValidToken(t *testing.T){
+func TestAuthMiddleware_RS256_ValidToken(t *testing.T) {
 	setupRS256Method(t)
 
 	ID := 42
@@ -123,22 +123,22 @@ func TestAuthMiddleware_RS256_ValidToken(t *testing.T){
 	}
 }
 
-func TestAuthMiddleware_RS256_InvalidToken(t *testing.T){
+func TestAuthMiddleware_RS256_InvalidToken(t *testing.T) {
 	setupRS256Method(t)
 
-	nextHandler:=http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Error("error: handler should not have been launched")
 	})
-	handler:=AuthMiddleware(nextHandler)
+	handler := AuthMiddleware(nextHandler)
 
-	req:=httptest.NewRequest(http.MethodGet, "/api/profile", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/profile", nil)
 	req.Header.Set("Authorization", "Bearer bad-token")
 
-	rr:=httptest.NewRecorder()
+	rr := httptest.NewRecorder()
 
 	handler.ServeHTTP(rr, req)
 
-	if rr.Code!=http.StatusUnauthorized{
+	if rr.Code != http.StatusUnauthorized {
 		t.Errorf("401 != %d", rr.Code)
 	}
 }

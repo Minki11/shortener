@@ -1,0 +1,148 @@
+basePath: /
+definitions:
+  models.CreateLinkRequest:
+    properties:
+      url:
+        type: string
+    type: object
+  models.Link:
+    properties:
+      clicks:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: integer
+      original_url:
+        type: string
+      short_code:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  models.LinkResponse:
+    properties:
+      original_url:
+        type: string
+      short_code:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Сервис для сокращения ссылок с авторизацией по JWT.
+  title: URL Shortener API
+  version: "0.1"
+paths:
+  /api/links:
+    get:
+      description: Показывает ссылки авторизованного пользователя
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Link'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Ссылки пользователя
+      tags:
+      - links
+  /api/shorten:
+    post:
+      consumes:
+      - application/json
+      description: Создает короткую ссылку для авторизованного пользователя
+      parameters:
+      - description: Данные для ссылки
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateLinkRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.LinkResponse'
+        "400":
+          description: Invalid JSON
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      security:
+      - ApiKeyAuth: []
+      summary: Создать короткую ссылку
+      tags:
+      - links
+  /redirect/{code}:
+    get:
+      description: Перенаправляет пользователя на оригинальный URL
+      parameters:
+      - description: Короткий код
+        in: path
+        name: code
+        required: true
+        type: string
+      responses:
+        "301":
+          description: Moved Permanently
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            type: string
+      summary: Редирект
+      tags:
+      - links
+  /stats/{code}:
+    get:
+      description: Показывает статистику по короткой ссылке
+      parameters:
+      - description: Короткий код
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Link'
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            type: string
+      summary: Статистика
+      tags:
+      - links
+securityDefinitions:
+  BearerAuth:
+    description: 'Введите токен в формате: Bearer <ваш_токен>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

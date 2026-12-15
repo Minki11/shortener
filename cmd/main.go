@@ -19,8 +19,22 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"golang.org/x/time/rate"
+
+	_ "shortener/docs"
+
+	httpSwagger "github.com/swaggo/http-swagger"
 )
 
+// @title           URL Shortener API
+// @version         0.1
+// @description     Сервис для сокращения ссылок с авторизацией по JWT.
+// @host            localhost:8080
+// @BasePath        /
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Введите токен в формате: Bearer <ваш_токен>
 func main() {
 	logger.Init()
 
@@ -70,7 +84,13 @@ func main() {
 	mux.Handle("POST /login", middleware.RateLimitMiddleware(limiter, http.HandlerFunc(userHandler.LoginHandler)))
 	mux.HandleFunc("POST /refresh", userHandler.RefreshHandler)
 	mux.HandleFunc("POST /logout", userHandler.LogOutHandler)
+	//==============
+	//доп софт
 	mux.Handle("GET /metrics", promhttp.Handler())
+	mux.HandleFunc("GET /swagger/", func(w http.ResponseWriter, r *http.Request) {
+		httpSwagger.WrapHandler(w, r)
+	})
+	//==============
 	mux.HandleFunc("/", handlers.NotFoundHandler)
 
 	mux.Handle("/api/", middleware.AuthMiddleware(protectedMux))
