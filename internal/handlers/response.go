@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 )
 
@@ -22,8 +23,10 @@ func WriteError(w http.ResponseWriter, comment string, status int) {
 func NotFoundHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-type", "application/json")
 	w.WriteHeader(http.StatusNotFound)
-	json.NewEncoder(w).Encode(map[string]string{
+	if err := json.NewEncoder(w).Encode(map[string]string{
 		"Error": "page not fount",
 		"path":  r.URL.Path,
-	})
+	}); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }

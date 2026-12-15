@@ -2,13 +2,13 @@ package handlers
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"os"
 	"regexp"
 	"shortener/contextkeys"
 	"shortener/internal/auth"
 	"shortener/internal/models"
-	"shortener/internal/repository"
 	"shortener/internal/utils"
 	"time"
 
@@ -17,11 +17,19 @@ import (
 
 var emailRegex = regexp.MustCompile(`^[A-Za-z0-9._%\+-]+@[a-z0-9]+\.[a-z]{2,4}$`)
 
-type UserHandler struct {
-	repo *repository.UserRepo
+type UserStore interface {
+	Register(email, password string) (models.User, error)
+	GetUserByEmail(email string) (models.User, error)
+	SaveRefreshToken(userID int, tokenHash string, expiresAt time.Time) error
+	GetUserIDByRefreshToken(tokenHash string) (int, error)
+	DeleteRefreshToken(tokenHash string) error
 }
 
-func NewUserHandler(repo *repository.UserRepo) *UserHandler {
+type UserHandler struct {
+	repo UserStore
+}
+
+func NewUserHandler(repo UserStore) *UserHandler {
 	return &UserHandler{repo: repo}
 }
 
@@ -67,7 +75,9 @@ func (u *UserHandler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(user)
+	if err := json.NewEncoder(w).Encode(user); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }
 
 func (u *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
@@ -132,10 +142,12 @@ func (u *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]any{
+	if err := json.NewEncoder(w).Encode(map[string]any{
 		"access_token": accessToken,
 		"user_id":      user.ID,
-	})
+	}); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }
 
 func (u *UserHandler) RefreshHandler(w http.ResponseWriter, r *http.Request) {
@@ -190,10 +202,12 @@ func (u *UserHandler) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]any{
+	if err := json.NewEncoder(w).Encode(map[string]any{
 		"access_token": accessToken,
 		"user_id":      userID,
-	})
+	}); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }
 
 func (u *UserHandler) LogOutHandler(w http.ResponseWriter, r *http.Request) {
@@ -231,8 +245,10 @@ func (u *UserHandler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]any{
+	if err := json.NewEncoder(w).Encode(map[string]any{
 		"message": "good login",
 		"userID":  userID,
-	})
+	}); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"log/slog"
 	"net/http"
 	"shortener/contextkeys"
 	"shortener/internal/cache"
@@ -62,7 +63,9 @@ func (u *LinkHandler) CreateShortLinkHandler(w http.ResponseWriter, r *http.Requ
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(res)
+	if err := json.NewEncoder(w).Encode(res); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }
 
 func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
@@ -122,14 +125,16 @@ func (u *LinkHandler) GetStatsHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	if err := json.NewEncoder(w).Encode(map[string]interface{}{
 		"id":           link.ID,
 		"user_id":      link.UserID,
 		"original_url": link.OriginalURL,
 		"short_code":   link.ShortCode,
 		"clicks":       link.Clicks,
 		"created_at":   link.Created_at,
-	})
+	}); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }
 
 func (u *LinkHandler) LinksUserHandler(w http.ResponseWriter, r *http.Request) {
@@ -148,5 +153,7 @@ func (u *LinkHandler) LinksUserHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(links)
+	if err := json.NewEncoder(w).Encode(links); err != nil {
+		slog.Error("Error encoding response", "error", err)
+	}
 }

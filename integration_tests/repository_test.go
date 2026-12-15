@@ -23,8 +23,7 @@ var testDB *sql.DB
 func TestMain(m *testing.M) {
 	ctx := context.Background()
 
-	pgContainer, err := postgres.RunContainer(ctx,
-		testcontainers.WithImage("postgres:16"),
+	pgContainer, err := postgres.Run(ctx, "postgres:16",
 		postgres.WithDatabase("testdb"),
 		postgres.WithUsername("test"),
 		postgres.WithPassword("test"),
@@ -59,7 +58,9 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 
 	testDB.Close()
-	pgContainer.Terminate(ctx)
+	if err := pgContainer.Terminate(ctx); err != nil {
+		log.Printf("failed to terminate postgres container: %v", err)
+	}
 	os.Exit(code)
 }
 
