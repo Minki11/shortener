@@ -5,7 +5,7 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
-	"shortener/contextkeys"
+	"shortener/internal/contextkeys"
 	"shortener/internal/auth"
 	"shortener/internal/handlers"
 	"strconv"

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
-	"shortener/contextkeys"
+	"shortener/internal/contextkeys"
 	"shortener/internal/auth"
 	"shortener/internal/models"
 	"shortener/internal/utils"

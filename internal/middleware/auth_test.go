@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"shortener/contextkeys"
+	"shortener/internal/contextkeys"
 	"shortener/internal/auth"
 	"testing"
 )
@@ -117,7 +117,6 @@ func TestAuthMiddleware_RS256_ValidToken(t *testing.T) {
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
 
-	// Проверяем, что вернулся 200
 	if rr.Code != http.StatusOK {
 		t.Errorf("200 != %d", rr.Code)
 	}
