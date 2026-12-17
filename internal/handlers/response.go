@@ -20,6 +20,12 @@ func WriteError(w http.ResponseWriter, comment string, status int) {
 	}
 }
 
+// NotFoundHandler Своя 404 
+// @Summary Своя 404 
+// @Description Выводит ошибку 404
+// @Tags response
+// @Produce json
+// @Router / [get]
 func NotFoundHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-type", "application/json")
 	w.WriteHeader(http.StatusNotFound)

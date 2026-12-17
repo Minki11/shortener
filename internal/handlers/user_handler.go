@@ -33,6 +33,17 @@ func NewUserHandler(repo UserStore) *UserHandler {
 	return &UserHandler{repo: repo}
 }
 
+// RegisterHandler регистрирует пользователя
+// @Summary Зарегистрирывать пользователя
+// @Description Создает пользователя в бд
+// @Tags user
+// @Accept json
+// @Produce json
+// @Param input body models.RegisterRequest true "Данные для регистрации пользователя"
+// @Success 201 {object} models.User
+// @Failure 400 {string} string "Invalid JSON"
+// @Failure 500 {string} string "Internal Server Error"
+// @Router /register [post]
 func (u *UserHandler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	var req models.RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -80,6 +91,18 @@ func (u *UserHandler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// LoginHandler логин пользователя
+// @Summary Залогиниться пользователю
+// @Description Вход пользователя и получение токена
+// @Tags user
+// @Accept json
+// @Produce json
+// @Param input body models.RegisterRequest true "Данные для входа пользователя"
+// @Success 200 {object} map[string]interface{} "access_token: string, user_id: int"
+// @Failure 400 {string} string "Invalid JSON"
+// @Failure 401 {string} string "Unauthorized"
+// @Failure 500 {string} string "Internal Server Error"
+// @Router /login [post]
 func (u *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	var req models.RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -150,6 +173,15 @@ func (u *UserHandler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// RefreshHandler обновление токенов
+// @Summary Обновляет Access токен, используя Refresh токен из HttpOnly cookie
+// @Description Обновление токенов через frontend
+// @Tags user
+// @Produce json
+// @Success 200 {object} map[string]interface{} "access_token: string, user_id: int"
+// @Failure 401 {string} string "Unauthorized"
+// @Failure 500 {string} string "Internal Server Error"
+// @Router /refresh [post]
 func (u *UserHandler) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("refresh_token")
 	if err != nil {
@@ -210,6 +242,14 @@ func (u *UserHandler) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// LogOutHandler выход пользователя
+// @Summary Выход пользователя
+// @Description Выход пользователя из системы
+// @Tags user
+// @Produce json
+// @Success 204 {object} string "No Content"
+// @Failure 500 {string} string "Internal Server Error"
+// @Router /logout [post]
 func (u *UserHandler) LogOutHandler(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("refresh_token")
 	if err == nil {
@@ -236,6 +276,15 @@ func (u *UserHandler) LogOutHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// ProfileHandler профиль
+// @Summary Профиль пользователя
+// @Description Заход в профиль (простая проверка для токенов)
+// @Tags user
+// @Produce json
+// @Success 200 {object} map[string]interface{} "message: string, user_id: int"
+// @Failure 401 {string} string "Unauthorized"
+// @Security BearerAuth
+// @Router /api/profile [get]
 func (u *UserHandler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(contextkeys.UserIDKey).(int)
 	if !ok {

@@ -36,7 +36,7 @@ func NewLinkHandler(repo *repository.LinkRepo, clicksQuery chan string, cache *c
 // @Success 201 {object} models.LinkResponse
 // @Failure 400 {string} string "Invalid JSON"
 // @Failure 401 {string} string "Unauthorized"
-// @Security ApiKeyAuth
+// @Security BearerAuth
 // @Router /api/shorten [post]
 func (u *LinkHandler) CreateShortLinkHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(contextkeys.UserIDKey).(int)
@@ -85,7 +85,6 @@ func (u *LinkHandler) CreateShortLinkHandler(w http.ResponseWriter, r *http.Requ
 // @Description Перенаправляет пользователя на оригинальный URL
 // @Tags links
 // @Param code path string true "Короткий код"
-// @Success 301 {string} string "Moved Permanently"
 // @Failure 404 {string} string "Not Found"
 // @Router /redirect/{code} [get]
 func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
@@ -175,7 +174,7 @@ func (u *LinkHandler) GetStatsHandler(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {array} models.Link
 // @Failure 401 {string} string "Unauthorized"
 // @Failure 500 {string} string "Internal Server Error"
-// @Security ApiKeyAuth
+// @Security BearerAuth
 // @Router /api/links [get]
 func (u *LinkHandler) LinksUserHandler(w http.ResponseWriter, r *http.Request) {
 	userIDVal := r.Context().Value(contextkeys.UserIDKey)

@@ -27,6 +27,22 @@ definitions:
       short_code:
         type: string
     type: object
+  models.RegisterRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  models.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+    type: object
 host: localhost:8080
 info:
   contact: {}
@@ -34,6 +50,15 @@ info:
   title: URL Shortener API
   version: "0.1"
 paths:
+  /:
+    get:
+      description: Выводит ошибку 404
+      produces:
+      - application/json
+      responses: {}
+      summary: Своя 404
+      tags:
+      - response
   /api/links:
     get:
       description: Показывает ссылки авторизованного пользователя
@@ -55,10 +80,30 @@ paths:
           schema:
             type: string
       security:
-      - ApiKeyAuth: []
+      - BearerAuth: []
       summary: Ссылки пользователя
       tags:
       - links
+  /api/profile:
+    get:
+      description: Заход в профиль (простая проверка для токенов)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'message: string, user_id: int'
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Профиль пользователя
+      tags:
+      - user
   /api/shorten:
     post:
       consumes:
@@ -87,10 +132,62 @@ paths:
           schema:
             type: string
       security:
-      - ApiKeyAuth: []
+      - BearerAuth: []
       summary: Создать короткую ссылку
       tags:
       - links
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Вход пользователя и получение токена
+      parameters:
+      - description: Данные для входа пользователя
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'access_token: string, user_id: int'
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Invalid JSON
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Залогиниться пользователю
+      tags:
+      - user
+  /logout:
+    post:
+      description: Выход пользователя из системы
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Выход пользователя
+      tags:
+      - user
   /redirect/{code}:
     get:
       description: Перенаправляет пользователя на оригинальный URL
@@ -101,10 +198,6 @@ paths:
         required: true
         type: string
       responses:
-        "301":
-          description: Moved Permanently
-          schema:
-            type: string
         "404":
           description: Not Found
           schema:
@@ -112,6 +205,58 @@ paths:
       summary: Редирект
       tags:
       - links
+  /refresh:
+    post:
+      description: Обновление токенов через frontend
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'access_token: string, user_id: int'
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Обновляет Access токен, используя Refresh токен из HttpOnly cookie
+      tags:
+      - user
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: Создает пользователя в бд
+      parameters:
+      - description: Данные для регистрации пользователя
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.User'
+        "400":
+          description: Invalid JSON
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      summary: Зарегистрирывать пользователя
+      tags:
+      - user
   /stats/{code}:
     get:
       description: Показывает статистику по короткой ссылке
