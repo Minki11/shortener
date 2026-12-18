@@ -32,7 +32,7 @@ jobs:
 
     # 5 Запускаем тесты
     - name: Run tests
-      run: go test -v ./internal/auth ./internal/middleware ./internal/handlers
+      run: go test -v ./internal/auth ./internal/middleware ./internal/handlers ./internal/utils
 
     # 6 Собираем проект
     - name: Build

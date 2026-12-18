@@ -10,6 +10,7 @@ import (
 	"shortener/internal/cache"
 	"shortener/internal/handlers"
 	"shortener/internal/middleware"
+	"shortener/internal/models"
 	"shortener/internal/repository"
 	"shortener/internal/worker"
 	"sync"
@@ -23,7 +24,7 @@ import (
 type Api struct {
 	srv           *http.Server
 	wg            *sync.WaitGroup
-	clicksQuery   chan string
+	clicksQuery   chan models.ClickEvent
 	ctxRateCancel func()
 }
 
@@ -31,11 +32,10 @@ func New(db *sql.DB, rdb *redis.Client) *Api {
 	userRepo := repository.NewUserRepo(db)
 	linkRepo := repository.NewRepository(db)
 
-	clicksQuery := make(chan string, 1000)
+	clicksQuery := make(chan models.ClickEvent, 1000)
 	wg := worker.StartClicksWorkers(linkRepo, clicksQuery, 5)
 
 	ctxRate, cancel := context.WithCancel(context.Background())
-	defer cancel()
 	limiter := middleware.NewIPRateLimit(ctxRate, wg, rate.Every(5*time.Second), 5)
 
 	linkCache := cache.NewLinkCache(rdb)

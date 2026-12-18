@@ -6,8 +6,8 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
-	"shortener/internal/contextkeys"
 	"shortener/internal/cache"
+	"shortener/internal/contextkeys"
 	"shortener/internal/models"
 	"shortener/internal/repository"
 	"shortener/internal/utils"
@@ -19,10 +19,10 @@ import (
 type LinkHandler struct {
 	repo        *repository.LinkRepo
 	cache       *cache.LinkCache
-	clicksQuery chan string
+	clicksQuery chan models.ClickEvent
 }
 
-func NewLinkHandler(repo *repository.LinkRepo, clicksQuery chan string, cache *cache.LinkCache) *LinkHandler {
+func NewLinkHandler(repo *repository.LinkRepo, clicksQuery chan models.ClickEvent, cache *cache.LinkCache) *LinkHandler {
 	return &LinkHandler{repo: repo, clicksQuery: clicksQuery, cache: cache}
 }
 
@@ -94,12 +94,6 @@ func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	select {
-	case u.clicksQuery <- code:
-	default:
-		log.Println("Очередь кликов переполнена, клик потерян")
-	}
-
 	var link models.Link
 	var err error
 
@@ -107,23 +101,33 @@ func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	link, err = u.cache.Get(ctx, code)
-	if err == nil {
-		http.Redirect(w, r, link.OriginalURL, http.StatusMovedPermanently)
-		return
-	}
-
-	if err != redis.Nil {
-		log.Printf("Redis error: %v", err)
-	}
-
-	link, err = u.repo.GetByCode(code)
 	if err != nil {
-		http.NotFound(w, r)
-		return
+		if err != redis.Nil {
+			log.Printf("Redis error: %v", err)
+		}
+
+		link, err = u.repo.GetByCode(code)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+
+		if err := u.cache.Set(ctx, link); err != nil {
+			log.Printf("Cache set error: %v", err)
+		}
 	}
 
-	if err := u.cache.Set(ctx, link); err != nil {
-		log.Printf("Cache set error: %v", err)
+	queryChan := models.ClickEvent{
+		LinkID: link.ID,
+		Code:    link.ShortCode,
+		Source:  utils.NormalizeSource(r.Header.Get("Referer")),
+		Date:    time.Now().UTC(),
+	}
+
+	select {
+	case u.clicksQuery <- queryChan:
+	default:
+		log.Println("Очередь кликов переполнена, клик потерян")
 	}
 
 	http.Redirect(w, r, link.OriginalURL, http.StatusMovedPermanently)

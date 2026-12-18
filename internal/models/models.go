@@ -31,3 +31,10 @@ type RegisterRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
+
+type ClickEvent struct {
+	LinkID int
+	Code    string
+	Source  string
+	Date    time.Time
+}

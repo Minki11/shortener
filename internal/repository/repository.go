@@ -55,12 +55,6 @@ func (u *LinkRepo) GetByCode(code string) (models.Link, error) {
 	return result, nil
 }
 
-func (u *LinkRepo) IncrementClicks(code string) error {
-	query := `UPDATE links SET clicks = clicks + 1 WHERE short_code = $1`
-	_, err := u.db.Exec(query, code)
-	return err
-}
-
 type UserRepo struct {
 	db *sql.DB
 }

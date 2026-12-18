@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log"
 	"os"
+	"shortener/internal/models"
 	"shortener/internal/repository"
 	"shortener/internal/utils"
 	"testing"
@@ -120,4 +121,46 @@ func TestLinkRepo_CreateLink(t *testing.T) {
 		t.Error("invalid user id")
 	}
 
+}
+
+func TestRecordClick(t *testing.T) {
+	linkRepo := repository.NewRepository(testDB)
+	userRepo := repository.NewUserRepo(testDB)
+
+	user, _ := userRepo.Register("qwe@gmail.com", "hash")
+
+	link, _ := linkRepo.CreateLink(user.ID, "https://google.com", "123456")
+
+	ev := models.ClickEvent{
+		LinkID: link.ID,
+		Code:    "123456",
+		Date:    time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC),
+		Source:  "t.me",
+	}
+
+	linkRepo.RecordClick(ev)
+	linkRepo.RecordClick(ev)
+
+	query1 := `
+		SELECT clicks FROM link_stats where link_id = $1`
+
+	var clicks int
+	if err := testDB.QueryRow(query1, link.ID).Scan(&clicks); err != nil {
+		t.Fatalf("error db %v", err)
+	}
+
+	if clicks != 2 {
+		t.Error("error record click")
+	}
+
+	query2 := `
+		SELECT clicks FROM link_sources where link_id = $1`
+
+	if err := testDB.QueryRow(query2, link.ID).Scan(&clicks); err != nil {
+		t.Fatalf("error db %v", err)
+	}
+
+	if clicks != 2 {
+		t.Error("error record click")
+	}
 }
