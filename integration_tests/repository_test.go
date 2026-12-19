@@ -133,13 +133,17 @@ func TestRecordClick(t *testing.T) {
 
 	ev := models.ClickEvent{
 		LinkID: link.ID,
-		Code:    "123456",
-		Date:    time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC),
-		Source:  "t.me",
+		Code:   "123456",
+		Date:   time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC),
+		Source: "t.me",
 	}
 
-	linkRepo.RecordClick(ev)
-	linkRepo.RecordClick(ev)
+	if err := linkRepo.RecordClick(ev); err != nil {
+		t.Fatalf("first RecordClick failed: %v", err)
+	}
+	if err := linkRepo.RecordClick(ev); err != nil {
+		t.Fatalf("second RecordClick failed: %v", err)
+	}
 
 	query1 := `
 		SELECT clicks FROM link_stats where link_id = $1`

@@ -9,7 +9,9 @@ func (u *LinkRepo) RecordClick(ev models.ClickEvent) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() {
+		_ = tx.Rollback()
+	}()
 
 	query1 := `UPDATE links SET clicks = clicks + 1 WHERE id = $1`
 	_, err = tx.Exec(query1, ev.LinkID)
