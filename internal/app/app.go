@@ -42,8 +42,9 @@ func New(db *sql.DB, rdb *redis.Client) *Api {
 
 	userHandler := handlers.NewUserHandler(userRepo)
 	linkHandler := handlers.NewLinkHandler(linkRepo, clicksQuery, linkCache)
+	analyticHandler := handlers.NewAnalyticsHandler(linkRepo)
 
-	mux := Mux(linkHandler, userHandler, limiter)
+	mux := Mux(linkHandler, userHandler, analyticHandler, limiter)
 
 	handler := Middleware(mux)
 

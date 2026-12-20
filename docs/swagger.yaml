@@ -5,6 +5,13 @@ definitions:
       url:
         type: string
     type: object
+  models.DailyStat:
+    properties:
+      clicks:
+        type: integer
+      date:
+        type: string
+    type: object
   models.Link:
     properties:
       clicks:
@@ -33,6 +40,24 @@ definitions:
         type: string
       password:
         type: string
+    type: object
+  models.SourceStat:
+    properties:
+      clicks:
+        type: integer
+      source:
+        type: string
+    type: object
+  models.TopLink:
+    properties:
+      original_url:
+        type: string
+      place:
+        type: integer
+      short_code:
+        type: string
+      total_clicks:
+        type: integer
     type: object
   models.User:
     properties:
@@ -84,6 +109,131 @@ paths:
       summary: Ссылки пользователя
       tags:
       - links
+  /api/links/{code}/stats/daily:
+    get:
+      description: Показывает статистику ссылки в конкретные дни
+      parameters:
+      - description: Короткий код ссылки
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: Начальная дата (формат YYYY-MM-DD)
+        in: query
+        name: from
+        type: string
+      - description: Конечная дата (формат YYYY-MM-DD)
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.DailyStat'
+            type: array
+        "400":
+          description: Error format date, or code, or from/to
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Not found
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Статистика по дням
+      tags:
+      - analytics
+  /api/links/{code}/stats/sources:
+    get:
+      description: Возвращает топ доменов (Referer), с которых переходили по короткой
+        ссылке
+      parameters:
+      - description: Короткий код ссылки
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: Количество записей (по умолчанию 20, максимум 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.SourceStat'
+            type: array
+        "400":
+          description: Error format code, or limit
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "404":
+          description: Not found
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Статистика по источникам переходов
+      tags:
+      - analytics
+  /api/links/top:
+    get:
+      description: Возвращает рейтинг самых кликабельных ссылок текущего пользователя
+      parameters:
+      - description: Количество ссылок в топе (по умолчанию 20, максимум 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.TopLink'
+            type: array
+        "400":
+          description: Error format limit
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+        "500":
+          description: Internal Server Error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Топ популярных ссылок пользователя
+      tags:
+      - analytics
   /api/profile:
     get:
       description: Заход в профиль (простая проверка для токенов)

@@ -9,11 +9,14 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger"
 )
 
-func Mux(linkHandler *handlers.LinkHandler, userHandler *handlers.UserHandler, limiter *middleware.IPRateLimit) *http.ServeMux{
+func Mux(linkHandler *handlers.LinkHandler, userHandler *handlers.UserHandler, analyticHandler *handlers.AnalyticsHandler, limiter *middleware.IPRateLimit) *http.ServeMux {
 	protectedMux := http.NewServeMux()
 	protectedMux.HandleFunc("POST /api/shorten", linkHandler.CreateShortLinkHandler)
 	protectedMux.HandleFunc("GET /api/links", linkHandler.LinksUserHandler)
 	protectedMux.HandleFunc("GET /api/profile", userHandler.ProfileHandler)
+	protectedMux.HandleFunc("GET /api/links/top", analyticHandler.TopLinksHandler)
+	protectedMux.HandleFunc("GET /api/links/{code}/stats/daily", analyticHandler.DailyStatsHandler)
+	protectedMux.HandleFunc("GET /api/links/{code}/stats/sources", analyticHandler.SourcesHandler)
 	protectedMux.HandleFunc("/", handlers.NotFoundHandler)
 
 	mux := http.NewServeMux()
