@@ -119,9 +119,9 @@ func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 
 	queryChan := models.ClickEvent{
 		LinkID: link.ID,
-		Code:    link.ShortCode,
-		Source:  utils.NormalizeSource(r.Header.Get("Referer")),
-		Date:    time.Now().UTC(),
+		Code:   link.ShortCode,
+		Source: utils.NormalizeSource(r.Header.Get("Referer")),
+		Date:   time.Now().UTC(),
 	}
 
 	select {
@@ -130,6 +130,7 @@ func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 		log.Println("Очередь кликов переполнена, клик потерян")
 	}
 
+	// Для правильно аналитики надо статус 302 http.StatusFound
 	http.Redirect(w, r, link.OriginalURL, http.StatusMovedPermanently)
 }
 

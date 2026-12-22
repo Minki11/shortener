@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — Shortener</title>
+  <link rel="stylesheet" href="/app/css/style.css">
+</head>
+<body>
+  <div class="card">
+    <h1>Регистрация</h1>
+    <div class="error" id="error"></div>
+    <form id="register-form">
+      <label for="email">Email</label>
+      <input type="email" id="email" required autocomplete="email">
+      <label for="password">Пароль</label>
+      <input type="password" id="password" required minlength="8" autocomplete="new-password">
+      <button type="submit" id="submit">Создать аккаунт</button>
+    </form>
+    <div class="link">Уже есть аккаунт? <a href="/app/login.html">Войти</a></div>
+  </div>
+  <script type="module" src="/app/js/register.js"></script>
+</body>
+</html>

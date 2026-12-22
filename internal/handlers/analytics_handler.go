@@ -6,16 +6,23 @@ import (
 	"net/http"
 	"shortener/internal/contextkeys"
 	"shortener/internal/helpers"
+	"shortener/internal/models"
 
-	"shortener/internal/repository"
 	"time"
 )
 
-type AnalyticsHandler struct {
-	repo *repository.LinkRepo
+type AnalyticsStore interface {
+	GetDailyStats(linkID int, from, to time.Time) ([]models.DailyStat, error)
+	GetSources(linkID, limit int) ([]models.SourceStat, error)
+	GetTopLinks(userID, limit int) ([]models.TopLink, error)
+	GetByCode(code string) (models.Link, error)
 }
 
-func NewAnalyticsHandler(repo *repository.LinkRepo) *AnalyticsHandler {
+type AnalyticsHandler struct {
+	repo AnalyticsStore
+}
+
+func NewAnalyticsHandler(repo AnalyticsStore) *AnalyticsHandler {
 	return &AnalyticsHandler{repo: repo}
 }
 

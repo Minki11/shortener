@@ -38,6 +38,7 @@ services:
     env_file:
       - .env
     volumes:
+      - ./web:/app/web:ro
       - ./private.pem:/app/private.pem:ro
       - ./public.pem:/app/public.pem:ro
     depends_on:

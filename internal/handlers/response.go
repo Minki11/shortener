@@ -11,7 +11,7 @@ type Error struct {
 }
 
 func WriteError(w http.ResponseWriter, comment string, status int) {
-	w.Header().Set("Content_type", "application/json")
+	w.Header().Set("Content-type", "application/json")
 	w.WriteHeader(status)
 	res := &Error{Error: comment}
 	if err := json.NewEncoder(w).Encode(res); err != nil {

@@ -37,5 +37,7 @@ func Mux(linkHandler *handlers.LinkHandler, userHandler *handlers.UserHandler, a
 
 	mux.Handle("/api/", middleware.AuthMiddleware(protectedMux))
 
+	mux.Handle("/app/", http.StripPrefix("/app/", http.FileServer(http.Dir("./web"))))
+
 	return mux
 }

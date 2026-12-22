@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Дашборд — Shortener</title>
+  <link rel="stylesheet" href="/app/css/style.css">
+  <style>
+    body { align-items: flex-start; padding: 32px 16px; }
+    .container { width: 100%; max-width: 900px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    header h1 { margin: 0; font-size: 24px; }
+    .logout-btn { width: auto; padding: 8px 16px; background: #ef4444; }
+    .logout-btn:hover { background: #dc2626; }
+    .create-form { display: flex; gap: 8px; margin-bottom: 24px; }
+    .create-form input { margin: 0; flex: 1; }
+    .create-form button { width: auto; padding: 10px 20px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+    th { background: #f9fafb; font-weight: 600; color: #4b5563; }
+    tr:last-child td { border-bottom: none; }
+    .short-link { color: #3b82f6; text-decoration: none; font-weight: 500; }
+    .actions { display: flex; gap: 8px; }
+    .actions button { width: auto; padding: 6px 10px; font-size: 12px; }
+    .btn-secondary { background: #6b7280; }
+    .btn-secondary:hover { background: #4b5563; }
+    .empty { text-align: center; color: #6b7280; padding: 32px; }
+    .msg { margin-bottom: 12px; font-size: 13px; }
+    .msg.error { color: #dc2626; }
+    .msg.success { color: #16a34a; }
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .logout-btn {
+        align-self: flex-end;
+      }
+      .create-form {
+        flex-direction: column;
+      }
+      .create-form button {
+        width: 100%;
+      }
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead {
+        display: none;
+      }
+      tbody tr {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        margin-bottom: 12px;
+        padding: 12px;
+      }
+      tbody td {
+        border: none;
+        padding: 6px 0;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #6b7280;
+        flex-shrink: 0;
+      }
+      .actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .actions button {
+        flex: 1;
+        min-width: 120px;
+      }
+      .empty {
+        display: block;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Мои ссылки</h1>
+      <button class="logout-btn" id="logout">Выйти</button>
+    </header>
+
+    <div class="msg" id="msg"></div>
+
+    <form class="create-form" id="create-form">
+      <input type="url" id="url" placeholder="https://example.com/very/long/url" required>
+      <button type="submit" id="create-btn">Сократить</button>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Короткая ссылка</th>
+          <th>Оригинал</th>
+          <th>Клики</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody id="links-body">
+        <tr><td colspan="4" class="empty">Загрузка...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script type="module" src="/app/js/dashboard.js"></script>
+</body>
+</html>

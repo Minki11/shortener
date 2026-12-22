@@ -15,6 +15,7 @@ FROM alpine:latest
 
 WORKDIR /app
 
+COPY --from=builder /app/web ./web
 COPY --from=builder /app/shortener ./
 
 EXPOSE 8080
