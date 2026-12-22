@@ -584,10 +584,12 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 },
                 "date": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "2026-12-18"
                 }
             }
         },
@@ -595,22 +597,27 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 },
                 "created_at": {
                     "type": "string"
                 },
                 "id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 },
                 "original_url": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "https://www.google.com"
                 },
                 "short_code": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "H65Gcu"
                 },
                 "user_id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },
@@ -640,10 +647,12 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 },
                 "source": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "google.com"
                 }
             }
         },
@@ -651,16 +660,20 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "original_url": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "https://www.google.com"
                 },
                 "place": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 },
                 "short_code": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "H65Gcu"
                 },
                 "total_clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 }
             }
         },
@@ -671,10 +684,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "gg@gmail.com"
                 },
                 "id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 }
             }
         }
@@ -691,7 +706,7 @@ const docTemplate = `{
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
-	Version:          "0.1",
+	Version:          "1.0",
 	Host:             "localhost:8080",
 	BasePath:         "/",
 	Schemes:          []string{},

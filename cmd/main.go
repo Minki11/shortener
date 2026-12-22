@@ -12,7 +12,7 @@ import (
 )
 
 // @title           URL Shortener API
-// @version         0.1
+// @version         1.0
 // @description     Сервис для сокращения ссылок с авторизацией по JWT.
 // @host            localhost:8080
 // @BasePath        /

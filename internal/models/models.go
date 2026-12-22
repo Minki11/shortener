@@ -3,11 +3,11 @@ package models
 import "time"
 
 type Link struct {
-	ID          int       `json:"id"`
-	UserID      int       `json:"user_id"`
-	OriginalURL string    `json:"original_url"`
-	ShortCode   string    `json:"short_code"`
-	Clicks      int       `json:"clicks"`
+	ID          int       `json:"id" example:"1"`
+	UserID      int       `json:"user_id" example:"1"`
+	OriginalURL string    `json:"original_url" example:"https://www.google.com"`
+	ShortCode   string    `json:"short_code" example:"H65Gcu"`
+	Clicks      int       `json:"clicks" example:"10"`
 	Created_at  time.Time `json:"created_at"`
 }
 
@@ -21,8 +21,8 @@ type LinkResponse struct {
 }
 
 type User struct {
-	ID           int       `json:"id"`
-	Email        string    `json:"email"`
+	ID           int       `json:"id" example:"1"`
+	Email        string    `json:"email" example:"gg@gmail.com"`
 	PasswordHash string    `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
 }

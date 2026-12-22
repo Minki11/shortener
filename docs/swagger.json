@@ -4,7 +4,7 @@
         "description": "Сервис для сокращения ссылок с авторизацией по JWT.",
         "title": "URL Shortener API",
         "contact": {},
-        "version": "0.1"
+        "version": "1.0"
     },
     "host": "localhost:8080",
     "basePath": "/",
@@ -578,10 +578,12 @@
             "type": "object",
             "properties": {
                 "clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 },
                 "date": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "2026-12-18"
                 }
             }
         },
@@ -589,22 +591,27 @@
             "type": "object",
             "properties": {
                 "clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 },
                 "created_at": {
                     "type": "string"
                 },
                 "id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 },
                 "original_url": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "https://www.google.com"
                 },
                 "short_code": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "H65Gcu"
                 },
                 "user_id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },
@@ -634,10 +641,12 @@
             "type": "object",
             "properties": {
                 "clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 },
                 "source": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "google.com"
                 }
             }
         },
@@ -645,16 +654,20 @@
             "type": "object",
             "properties": {
                 "original_url": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "https://www.google.com"
                 },
                 "place": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 },
                 "short_code": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "H65Gcu"
                 },
                 "total_clicks": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 10
                 }
             }
         },
@@ -665,10 +678,12 @@
                     "type": "string"
                 },
                 "email": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "gg@gmail.com"
                 },
                 "id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "example": 1
                 }
             }
         }

@@ -8,23 +8,30 @@ definitions:
   models.DailyStat:
     properties:
       clicks:
+        example: 10
         type: integer
       date:
+        example: "2026-12-18"
         type: string
     type: object
   models.Link:
     properties:
       clicks:
+        example: 10
         type: integer
       created_at:
         type: string
       id:
+        example: 1
         type: integer
       original_url:
+        example: https://www.google.com
         type: string
       short_code:
+        example: H65Gcu
         type: string
       user_id:
+        example: 1
         type: integer
     type: object
   models.LinkResponse:
@@ -44,19 +51,25 @@ definitions:
   models.SourceStat:
     properties:
       clicks:
+        example: 10
         type: integer
       source:
+        example: google.com
         type: string
     type: object
   models.TopLink:
     properties:
       original_url:
+        example: https://www.google.com
         type: string
       place:
+        example: 1
         type: integer
       short_code:
+        example: H65Gcu
         type: string
       total_clicks:
+        example: 10
         type: integer
     type: object
   models.User:
@@ -64,8 +77,10 @@ definitions:
       created_at:
         type: string
       email:
+        example: gg@gmail.com
         type: string
       id:
+        example: 1
         type: integer
     type: object
 host: localhost:8080
@@ -73,7 +88,7 @@ info:
   contact: {}
   description: Сервис для сокращения ссылок с авторизацией по JWT.
   title: URL Shortener API
-  version: "0.1"
+  version: "1.0"
 paths:
   /:
     get:
