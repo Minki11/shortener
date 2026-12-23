@@ -8,7 +8,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data # Сохраняем данные между перезапусками
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d shortenerdb"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -16,6 +16,11 @@ services:
 
   redis:
     image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   migrate:
     build: 
@@ -38,21 +43,20 @@ services:
     env_file:
       - .env
     volumes:
-      - ./web:/app/web:ro
       - ./private.pem:/app/private.pem:ro
       - ./public.pem:/app/public.pem:ro
     depends_on:
       postgres:
         condition: service_healthy # Ждем, пока БД будет готова
       redis:
-        condition: service_started
+        condition: service_healthy
       migrate:
         condition: service_completed_successfully
   
   prometheus:
     image: prom/prometheus:latest
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:
       - api
 

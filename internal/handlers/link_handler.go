@@ -130,8 +130,9 @@ func (u *LinkHandler) RedirectHandler(w http.ResponseWriter, r *http.Request) {
 		log.Println("Очередь кликов переполнена, клик потерян")
 	}
 
-	// Для правильно аналитики надо статус 302 http.StatusFound
-	http.Redirect(w, r, link.OriginalURL, http.StatusMovedPermanently)
+	// Для правильной аналитики надо статус 302 http.StatusFound
+	// Для скорости, чтобы брайзер кешировал страницу и не переходил к серверу 301 http.StatusMovedPermanently
+	http.Redirect(w, r, link.OriginalURL, http.StatusFound)
 }
 
 // GetStatsHandler показывает статистику
