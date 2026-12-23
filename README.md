@@ -1,1 +1,1 @@
-> Фронтенд сгенерирован как демо-слой, см. [README_FRONTEND_NOTE.md]
+> Фронтенд сгенерирован как демо-слой, см. [README_FRONTEND_NOTE.md](./README_FRONTEND_NODE.md)
