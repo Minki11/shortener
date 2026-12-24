@@ -29,7 +29,11 @@ func GenerateToken(userID int) (string, error) {
 
 	//rs256
 	if method == "RS256" {
-		privateKeyBytes, err := os.ReadFile("private.pem")
+		privateKeyPath := os.Getenv("JWT_PRIVATE_KEY_PATH")
+		if privateKeyPath == "" {
+		    privateKeyPath = "private.pem"
+		}
+		privateKeyBytes, err := os.ReadFile(privateKeyPath)
 		if err != nil {
 			return "", errors.New("error read file private.pem")
 		}
@@ -53,7 +57,11 @@ func ParseToken(tokenString string) (int, error) {
 		}
 
 		if t.Method.Alg() == "RS256" {
-			publicKeyBytes, err := os.ReadFile("public.pem")
+			publicKeyPath := os.Getenv("JWT_PUBLIC_KEY_PATH")
+			if publicKeyPath == "" {
+			    publicKeyPath = "public.pem"
+			}
+			publicKeyBytes, err := os.ReadFile(publicKeyPath)
 			if err != nil {
 				return "", errors.New("error read public.pem")
 			}

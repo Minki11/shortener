@@ -29,6 +29,10 @@ type Api struct {
 }
 
 func New(db *sql.DB, rdb *redis.Client) *Api {
+	port := os.Getenv("PORT")
+	if port == "" {
+	    port = "8080"
+	}
 	userRepo := repository.NewUserRepo(db)
 	linkRepo := repository.NewRepository(db)
 
@@ -49,7 +53,7 @@ func New(db *sql.DB, rdb *redis.Client) *Api {
 	handler := Middleware(mux)
 
 	srv := &http.Server{
-		Addr:              ":8080",
+		Addr:              ":" + port,
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
