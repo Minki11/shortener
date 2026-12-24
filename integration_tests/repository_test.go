@@ -169,9 +169,9 @@ func TestGetDailyStats(t *testing.T) {
 	linkRepo := repository.NewRepository(testDB)
 	userRepo := repository.NewUserRepo(testDB)
 
-	user, _ := userRepo.Register("qwe@gmail.com", "hash")
+	user, _ := userRepo.Register("qwe123@gmail.com", "hash")
 
-	link, _ := linkRepo.CreateLink(user.ID, "https://google.com", "123456")
+	link, _ := linkRepo.CreateLink(user.ID, "https://google.com", "dayly1")
 
 	dayOut := time.Date(2026, time.December, 1, 12, 0, 0, 0, time.UTC)
 	day2 := time.Date(2026, time.December, 15, 12, 0, 0, 0, time.UTC)
