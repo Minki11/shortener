@@ -4,6 +4,9 @@
 
 Сервис сокращения ссылок с аналитикой: REST API на Go, PostgreSQL, Redis, JWT, асинхронная запись кликов, Prometheus, Swagger, Docker, CI/CD.
 
+- **Фронтенд (демо-слой):** https://shortener-7qbe.onrender.com/app/login.html
+- **Swagger UI:** https://shortener-7qbe.onrender.com/swagger/index.html
+
 ## Стек
 - Go 1.26 (net/http, Go 1.22+ routing)
 - PostgreSQL 16 + golang-migrate
@@ -34,9 +37,6 @@
    - Фронт (демо): http://localhost:8080/app/login.html
    - Метрики: http://localhost:8080/metrics
    - Prometheus: http://localhost:9090
-
-## Переменные окружения
-(таблица: POSTGRES_*, DB_URL, REDIS_ADDR, JWT_METHOD, JWT_SECRET, COOKIE_SECURE)
 
 ## Документация
 Полная документация — Swagger UI.

@@ -36,34 +36,6 @@ async function loadLinks() {
     bodyEl.innerHTML = '<tr><td colspan="4" class="empty">Ошибка загрузки</td></tr>';
   }
 }
-// удалить и заменить при деплое на сервер vps
-async function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // падаем в фолбэк
-    }
-  }
-  
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.left = '-9999px';
-  ta.style.top = '0';
-  document.body.appendChild(ta);
-  ta.focus();
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch {
-    ok = false;
-  }
-  document.body.removeChild(ta);
-  return ok;
-}
 
 function renderLinks(links) {
   if (!links || links.length === 0) {
@@ -100,19 +72,12 @@ function renderLinks(links) {
     const copyBtn = document.createElement('button');
     copyBtn.textContent = 'Копировать';
     copyBtn.addEventListener('click', async () => {
-        // удалить и заменить при деплое на сервер vps
-      //  try {
-      //  await navigator.clipboard.writeText(shortUrl);
-      //  showMsg('Ссылка скопирована', 'success');
-      //} catch {
-      //  showMsg('Не удалось скопировать');
-      //}
-      const ok = await copyText(shortUrl);
-        if (ok) {
-          showMsg('Ссылка скопирована', 'success');
-        } else {
-          showMsg('Не удалось скопировать');
-        }
+        try {
+        await navigator.clipboard.writeText(shortUrl);
+        showMsg('Ссылка скопирована', 'success');
+      } catch {
+        showMsg('Не удалось скопировать');
+      }
     });
 
     const statsBtn = document.createElement('button');
