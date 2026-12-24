@@ -87,6 +87,7 @@ func (u *LinkRepo) LinksGetByIDUser(id int) ([]models.Link, error) {
 	SELECT id, user_id, original_url, short_code, created_at, clicks
 	FROM links
 	WHERE user_id = $1
+	ORDER BY created_at DESC, id DESC
 	`
 
 	rows, err := u.db.Query(query, id)
