@@ -164,3 +164,47 @@ func TestRecordClick(t *testing.T) {
 		t.Error("error record click")
 	}
 }
+
+func TestGetDailyStats(t *testing.T) {
+	linkRepo := repository.NewRepository(testDB)
+	userRepo := repository.NewUserRepo(testDB)
+
+	user, _ := userRepo.Register("qwe@gmail.com", "hash")
+
+	link, _ := linkRepo.CreateLink(user.ID, "https://google.com", "123456")
+
+	dayOut := time.Date(2026, time.December, 1, 12, 0, 0, 0, time.UTC)
+	day2 := time.Date(2026, time.December, 15, 12, 0, 0, 0, time.UTC)
+	day1 := time.Date(2026, time.December, 10, 12, 0, 0, 0, time.UTC)
+
+	clicks := []models.ClickEvent{
+		{LinkID: link.ID, Code: link.ShortCode, Date: dayOut, Source: "direct"},
+		{LinkID: link.ID, Code: link.ShortCode, Date: day2, Source: "google.com"},
+		{LinkID: link.ID, Code: link.ShortCode, Date: day1, Source: "google.com"},
+		{LinkID: link.ID, Code: link.ShortCode, Date: day1, Source: "t.me"},
+	}
+
+	for _, ev := range clicks {
+		if err := linkRepo.RecordClick(ev); err != nil {
+			t.Fatalf("RecordClick failed: %v", err)
+		}
+	}
+
+	from := time.Date(2026, time.December, 5, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, time.December, 20, 0, 0, 0, 0, time.UTC)
+
+	stats, err := linkRepo.GetDailyStats(link.ID, from, to)
+	if err != nil {
+		t.Fatalf("GetDailyStats failed: %v", err)
+	}
+	if len(stats) != 2 {
+		t.Fatalf("2 days != %d", len(stats))
+	}
+
+	if stats[0].Date != "2026-12-10" || stats[0].Clicks != 2 {
+		t.Errorf("invalid first: 2026-12-10 and 2 clicks != %s and %d", stats[0].Date, stats[0].Clicks)
+	}
+	if stats[1].Date != "2026-12-15" || stats[1].Clicks != 1 {
+		t.Errorf("invalid second: 2026-12-15 and 1 clicks != %s and %d", stats[1].Date, stats[1].Clicks)
+	}
+}

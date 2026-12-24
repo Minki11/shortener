@@ -121,3 +121,53 @@ func TestSourcesHandler(t *testing.T) {
 		t.Error("invalid answer")
 	}
 }
+
+func TestTopLinksHandler(t *testing.T) {
+	stat := Stats{
+		Top: []models.TopLink{
+			{
+				Place:       1,
+				ShortCode:   "123456",
+				OriginalURL: "google.com",
+				TotalClicks: 12,
+			},
+			{
+				Place:       2,
+				ShortCode:   "654321",
+				OriginalURL: "t.me",
+				TotalClicks: 6,
+			},
+		},
+	}
+
+	mock := &MockAnalyticsRepo{
+		LinkToReturn: models.Link{
+			ID:        1,
+			UserID:    42,
+			ShortCode: "abc123",
+		},
+		statsToReturn: stat,
+		ErrToReturn:   nil,
+	}
+
+	handler := NewAnalyticsHandler(mock)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/links/top?limit=20", nil)
+	ctx := context.WithValue(req.Context(), contextkeys.UserIDKey, 42)
+	req = req.WithContext(ctx)
+	rr := httptest.NewRecorder()
+	handler.TopLinksHandler(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("invalid code 200 != %d", rr.Code)
+	}
+
+	var g []models.TopLink
+	if err := json.NewDecoder(rr.Body).Decode(&g); err != nil {
+		t.Fatalf("error parse json: %v", err)
+	}
+
+	if len(g) != 2 || g[0].ShortCode != "123456" || g[0].TotalClicks != 12 {
+		t.Error("invalid answer")
+	}
+}
