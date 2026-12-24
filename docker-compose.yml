@@ -57,6 +57,9 @@ services:
     image: prom/prometheus:latest
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    # убрать порт на VPS
+    ports:
+    - "9090:9090" 
     depends_on:
       - api
 
